@@ -126,10 +126,9 @@ for (const name of ENTRY) {
 pkg.overrides = { ...specs }
 fs.writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`)
 
-// Force npm to re-read the tarballs instead of trusting stale lock entries.
-fs.rmSync(path.join(root, 'node_modules/@tanstack'), {
-  recursive: true,
-  force: true,
-})
+// Regenerate the lockfile. When updating an existing lock, npm resolves
+// relative `file:` overrides from the dependent package's folder and fails.
+fs.rmSync(path.join(root, 'package-lock.json'), { force: true })
+fs.rmSync(path.join(root, 'node_modules'), { recursive: true, force: true })
 run('npm', ['install', '--no-audit', '--no-fund'], root)
 console.log('\nDone. Commit package.json, package-lock.json and vendor/.')

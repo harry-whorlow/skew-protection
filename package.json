@@ -39,7 +39,7 @@
     "@tanstack/router-utils": "file:vendor/tanstack-router-utils-561a09e0.tgz",
     "@tanstack/start-client-core": "file:vendor/tanstack-start-client-core-5f2a5803.tgz",
     "@tanstack/start-fn-stubs": "file:vendor/tanstack-start-fn-stubs-08568760.tgz",
-    "@tanstack/start-plugin-core": "file:vendor/tanstack-start-plugin-core-a4d59768.tgz",
+    "@tanstack/start-plugin-core": "file:vendor/tanstack-start-plugin-core-581c00cf.tgz",
     "@tanstack/start-server-core": "file:vendor/tanstack-start-server-core-edaf7b04.tgz",
     "@tanstack/start-storage-context": "file:vendor/tanstack-start-storage-context-c7437969.tgz",
     "@tanstack/virtual-file-routes": "file:vendor/tanstack-virtual-file-routes-435c1ab2.tgz"
