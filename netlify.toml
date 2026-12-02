@@ -1,5 +1,7 @@
 [build]
-  command = "npm run build"
+  # Clean install every build. Netlify restores node_modules from its build
+  # cache, which can keep stale copies of the vendored TanStack tarballs.
+  command = "npm ci --no-audit --no-fund && npm run build"
   publish = "dist/client"
 
 [build.environment]
