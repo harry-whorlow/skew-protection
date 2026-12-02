@@ -1,0 +1,47 @@
+{
+  "name": "start-skew-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev --port 3000",
+    "build": "vite build",
+    "pack-local": "node scripts/pack-local.mjs",
+    "bump": "node scripts/bump.mjs"
+  },
+  "dependencies": {
+    "@tanstack/react-router": "file:vendor/tanstack-react-router-4c1a0482.tgz",
+    "@tanstack/react-start": "file:vendor/tanstack-react-start-03bbbdce.tgz",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@netlify/vite-plugin-tanstack-start": "^1.3.20",
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.0.8",
+    "@types/react-dom": "^19.0.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.14"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "overrides": {
+    "@tanstack/history": "file:vendor/tanstack-history-4e5e40b9.tgz",
+    "@tanstack/react-router": "file:vendor/tanstack-react-router-4c1a0482.tgz",
+    "@tanstack/react-start": "file:vendor/tanstack-react-start-03bbbdce.tgz",
+    "@tanstack/react-start-client": "file:vendor/tanstack-react-start-client-c0c996e9.tgz",
+    "@tanstack/react-start-rsc": "file:vendor/tanstack-react-start-rsc-f9e5e3ed.tgz",
+    "@tanstack/react-start-server": "file:vendor/tanstack-react-start-server-866e6760.tgz",
+    "@tanstack/router-core": "file:vendor/tanstack-router-core-8e30f04f.tgz",
+    "@tanstack/router-generator": "file:vendor/tanstack-router-generator-3122a85d.tgz",
+    "@tanstack/router-plugin": "file:vendor/tanstack-router-plugin-0b942286.tgz",
+    "@tanstack/router-utils": "file:vendor/tanstack-router-utils-561a09e0.tgz",
+    "@tanstack/start-client-core": "file:vendor/tanstack-start-client-core-5f2a5803.tgz",
+    "@tanstack/start-fn-stubs": "file:vendor/tanstack-start-fn-stubs-08568760.tgz",
+    "@tanstack/start-plugin-core": "file:vendor/tanstack-start-plugin-core-a4d59768.tgz",
+    "@tanstack/start-server-core": "file:vendor/tanstack-start-server-core-edaf7b04.tgz",
+    "@tanstack/start-storage-context": "file:vendor/tanstack-start-storage-context-c7437969.tgz",
+    "@tanstack/virtual-file-routes": "file:vendor/tanstack-virtual-file-routes-435c1ab2.tgz"
+  }
+}
