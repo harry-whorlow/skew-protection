@@ -2,6 +2,8 @@ import { defineConfig } from 'vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import netlify from '@netlify/vite-plugin-tanstack-start'
+import { deployBadges } from './plugins/deploy-badges'
+import { RELEASE } from './src/release'
 
 // Vite evaluates this file once per environment (client, then server). Keep
 // the timestamp in the environment so both builds bake the same value;
@@ -21,5 +23,10 @@ export default defineConfig({
     __BUILD__: JSON.stringify(build),
   },
   resolve: { tsconfigPaths: true },
-  plugins: [tanstackStart(), netlify(), viteReact()],
+  plugins: [
+    deployBadges(build, RELEASE),
+    tanstackStart(),
+    netlify(),
+    viteReact(),
+  ],
 })

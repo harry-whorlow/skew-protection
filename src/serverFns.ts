@@ -2,15 +2,27 @@ import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeader } from '@tanstack/react-start/server'
 import { RELEASE } from './release'
 
-// Returns which deploy actually handled the request. With skew protection an
-// old tab keeps reaching the old deploy's function, so RELEASE stays the same.
-export const whoServedMe = createServerFn({ method: 'POST' }).handler(() => ({
+// Which deploy actually handled the request. With skew protection an old tab
+// keeps reaching the old deploy's function, so the deploy ID stays the same.
+const servedBy = (method: 'GET' | 'POST') => ({
+  method,
   release: RELEASE,
   deployId: __BUILD__.deployId,
   commit: __BUILD__.commit,
   receivedDeployHeader: getRequestHeader('x-netlify-deploy-id') ?? null,
   servedAt: new Date().toISOString(),
-}))
+})
+
+export const whoServedMe = createServerFn({ method: 'POST' }).handler(() =>
+  servedBy('POST'),
+)
+
+// GET server functions send their payload in the query string rather than the
+// body, but carry the deploy ID the same way (the X-Netlify-Deploy-ID header).
+// Also used by the /split route's loader, so it runs during client navigation.
+export const whoServedMeGet = createServerFn({ method: 'GET' }).handler(() =>
+  servedBy('GET'),
+)
 
 // Which deploy is live right now. This function runs on the tab's own (possibly
 // old) deploy, but its server-side fetch of the site carries no skew-protection
@@ -21,7 +33,7 @@ export const whoServedMe = createServerFn({ method: 'POST' }).handler(() => ({
 // callers can't point this fetch somewhere else. The result is cached for a
 // few seconds per function instance, and concurrent callers share one fetch, so
 // polling or spamming this doesn't render the site once per request.
-const LATEST_TTL_MS = 5_000
+const LATEST_TTL_MS = 2_000
 let latestCache: { deployId: string | null; at: number } | null = null
 let latestInFlight: Promise<string | null> | null = null
 
@@ -40,13 +52,15 @@ async function fetchLiveDeployId() {
 
 export const latestDeploy = createServerFn({ method: 'POST' }).handler(
   async () => {
+    // Locally there is no site to ask; say so instead of throwing on every poll.
+    if (!process.env.URL) return { deployId: null, available: false }
     if (!latestCache || Date.now() - latestCache.at > LATEST_TTL_MS) {
       latestInFlight ??= fetchLiveDeployId().finally(() => {
         latestInFlight = null
       })
       latestCache = { deployId: await latestInFlight, at: Date.now() }
     }
-    return { deployId: latestCache.deployId }
+    return { deployId: latestCache.deployId, available: true }
   },
 )
 

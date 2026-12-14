@@ -3,3 +3,5 @@ dist
 .netlify
 .tanstack
 .DS_Store
+# Written by plugins/deploy-badges.ts on every build/dev start
+src/generated

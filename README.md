@@ -44,7 +44,7 @@ npm run pack-local -- --skip-build       # packages already built
 ## Running the demo
 
 1. Open the deployed site in a tab and leave it open (deploy A).
-2. On the home page, enter the deploy password and click **Deploy new
+2. In the deploy banner, enter the deploy password and click **Deploy new
    release**. This calls the build hook, and Netlify rebuilds the same commit
    as deploy B, with a new deploy ID, new chunk hashes and a new banner
    colour.
@@ -53,12 +53,20 @@ npm run pack-local -- --skip-build       # packages already built
    - Or use "Trigger deploy" in the Netlify UI. `DEPLOY_ID` is baked into
      the bundles, so every deploy gets new chunk hashes, even a rebuild of
      the same commit.
-3. Once the new deploy is live (open the site in a new tab: the banner
-   colour changes), go back to the old tab and, without reloading:
-   - **Call server function**: with skew protection it reports deploy A and
-     ✅ same deploy. Without it, the row shows ⚠️ SKEW with deploy B.
-   - **Code-split route**: with skew protection the old `split-*.js` chunk still
-     loads. Without it the request returns 404 and navigation fails.
+3. Once the new deploy is live (the banner says so, or open the site in a
+   new tab: the banner colour changes), go back to the old tab and, without
+   reloading, run the tests:
+   - **POST / GET server function**: with skew protection each reports
+     deploy A and "same deploy". Without it, the row shows "skew" with
+     deploy B.
+   - **Image asset**: loads an SVG drawn at build time in deploy A's colour
+     (`plugins/deploy-badges.ts`). Without skew protection the old file is
+     gone and the image fails.
+   - **Code-split route** (nav): the old `split-*.js` chunk loads, its loader
+     calls the GET server function, and it shows the badge via `<img src>`
+     and via CSS `url()`. Without skew protection the chunk returns 404 and
+     navigation fails. Don't open this route before the deploy, or the
+     browser serves the chunk and images from its cache.
 4. Hard-reload to move the tab to deploy B.
 
 To compare, turn skew protection off in Netlify (or deploy with the
@@ -70,4 +78,5 @@ To compare, turn skew protection off in Netlify (or deploy with the
 NETLIFY_SKEW_PROTECTION_TOKEN=fake DEPLOY_ID=test npm run build
 ls .netlify/v1/skew-protection.json   # Netlify's routing config
 grep -rl 'dpl=fake' dist/client       # asset URLs carry the dpl query
+grep -o 'url([^)]*)' dist/client/assets/*.css   # CSS url() too
 ```

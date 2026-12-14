@@ -1,243 +1,122 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { DEPLOY_ID } from "~/deploy";
-import { latestDeploy, triggerDeploy, whoServedMe } from "~/serverFns";
-
-const POLL_MS = 10_000;
-const GIVE_UP_MS = 6 * 60_000;
+import { deployLabel } from "~/deploy-color";
+import { whoServedMe, whoServedMeGet } from "~/serverFns";
+import badgeImgUrl from "~/generated/deploy-badge-img.svg?url";
 
 export const Route = createFileRoute("/")({
   component: Home,
 });
 
-type Result = Awaited<ReturnType<typeof whoServedMe>>;
+type Method = "GET" | "POST";
+type Served = Awaited<ReturnType<typeof whoServedMe>>;
+type ImageStatus = "loading" | "loaded" | "failed";
 
-type DeployState =
-  | { status: "idle" }
-  | { status: "pending" }
-  | { status: "building"; startedMs: number; elapsedS: number }
-  | { status: "live"; deployId: string; tookS: number }
-  | { status: "timeout" }
-  | { status: "error"; message: string };
+type Entry =
+  | { kind: "fn"; id: number; served: Served }
+  | { kind: "error"; id: number; method: Method; message: string; at: string }
+  | { kind: "img"; id: number; src: string; at: string; status: ImageStatus };
 
 function Home() {
-  const [results, setResults] = useState<
-    Array<Result | { error: string; at: string }>
-  >([]);
-  const [deploy, setDeploy] = useState<DeployState>({ status: "idle" });
-  const [password, setPassword] = useState("");
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const nextId = useRef(0);
 
-  const call = async () => {
+  const add = (entry: Entry) => setEntries((prev) => [entry, ...prev]);
+
+  const call = async (method: Method) => {
+    const id = nextId.current++;
     try {
-      const r = await whoServedMe();
-      setResults((prev) => [r, ...prev]);
+      const served = await (method === "GET"
+        ? whoServedMeGet()
+        : whoServedMe());
+      add({ kind: "fn", id, served });
     } catch (e) {
-      setResults((prev) => [
-        { error: String(e), at: new Date().toISOString() },
-        ...prev,
-      ]);
-    }
-  };
-
-  const startDeploy = async (e: FormEvent) => {
-    e.preventDefault();
-    setDeploy({ status: "pending" });
-    try {
-      const r = await triggerDeploy({ data: { password } });
-      if (!r.ok) {
-        setDeploy({ status: "error", message: "Wrong password." });
-        return;
-      }
-      setPassword("");
-      setDeploy({
-        status: "building",
-        startedMs: Date.now(),
-        elapsedS: 0,
+      add({
+        kind: "error",
+        id,
+        method,
+        message: String(e),
+        at: new Date().toISOString(),
       });
-    } catch (e) {
-      setDeploy({ status: "error", message: String(e) });
     }
   };
 
-  // While building, tick the elapsed timer every second and ask which deploy
-  // is live every POLL_MS. Done when it is no longer this tab's deploy.
-  const building = deploy.status === "building";
-  useEffect(() => {
-    if (deploy.status !== "building") return;
-    const { startedMs } = deploy;
-    let stopped = false;
+  // Adds an <img> pointing at this deploy's build-time SVG. The extra query
+  // param makes every click a real request instead of a browser cache hit;
+  // the ?dpl= param the build put on the URL is kept.
+  const loadImage = () => {
+    const url = new URL(badgeImgUrl, window.location.href);
+    // A data: URI would mean Vite inlined the file; use it untouched.
+    if (url.protocol !== "data:") {
+      url.searchParams.set("_", Date.now().toString());
+    }
+    add({
+      kind: "img",
+      id: nextId.current++,
+      src: url.protocol === "data:" ? badgeImgUrl : url.pathname + url.search,
+      at: new Date().toISOString(),
+      status: "loading",
+    });
+  };
 
-    const tick = setInterval(() => {
-      setDeploy((d) =>
-        d.status === "building"
-          ? { ...d, elapsedS: Math.round((Date.now() - d.startedMs) / 1000) }
-          : d,
-      );
-    }, 1000);
-
-    const poll = async () => {
-      if (stopped) return;
-      const tookS = Math.round((Date.now() - startedMs) / 1000);
-      try {
-        const { deployId } = await latestDeploy();
-        if (stopped) return;
-        if (deployId && deployId !== DEPLOY_ID) {
-          setDeploy({ status: "live", deployId, tookS });
-          return;
-        }
-      } catch {
-        // Transient failure; try again on the next poll.
-      }
-      if (Date.now() - startedMs > GIVE_UP_MS) {
-        setDeploy({ status: "timeout" });
-        return;
-      }
-      timer = setTimeout(poll, POLL_MS);
-    };
-    let timer = setTimeout(poll, POLL_MS);
-
-    return () => {
-      stopped = true;
-      clearInterval(tick);
-      clearTimeout(timer);
-    };
-    // Only restart when a new build starts, not on every timer tick.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [building]);
-
-  const deployLabel =
-    deploy.status === "pending"
-      ? "Starting…"
-      : building
-        ? "Building…"
-        : "Deploy new release";
+  const setImageStatus = (id: number, status: ImageStatus) =>
+    setEntries((prev) =>
+      prev.map((e) => (e.kind === "img" && e.id === id ? { ...e, status } : e)),
+    );
 
   return (
     <main>
-      <h1>Skew protection demo</h1>
-      <p className="lede">
-        Start a new deploy, then keep using this tab. With skew protection it
-        keeps talking to the deploy it was loaded from.
-      </p>
-
       <section className="card">
-        <div className="step-head">
-          <span className="step-num">1</span>
-          <h2>Start a new deploy</h2>
+        <div className="card-head">
+          <h2 className="card-title">Tests</h2>
+          {entries.length > 0 && (
+            <button className="link-btn" onClick={() => setEntries([])}>
+              Clear results
+            </button>
+          )}
         </div>
-        <p className="step-body">
-          Rebuilds the site with a new deploy ID, so every chunk gets a new
-          hash. Keep this tab open while it builds. Needs the demo password.
+        <p className="card-body">
+          Each test makes a request pinned to the deploy this tab was loaded
+          from. Run them before and after the new deploy goes live, then open
+          the code-split route tab for the chunk, loader and CSS tests.
         </p>
-        <form className="actions" onSubmit={startDeploy}>
-          <input
-            className="input"
-            type="password"
-            placeholder="Deploy password"
-            aria-label="Deploy password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            disabled={deploy.status === "pending" || building}
-            required
-          />
-          <button
-            className="btn"
-            type="submit"
-            disabled={deploy.status === "pending" || building || !password}
+
+        <div className="tests">
+          <TestRow
+            method="POST"
+            name="Server function"
+            desc="Sends the deploy ID as the X-Netlify-Deploy-ID header."
           >
-            {(deploy.status === "pending" || building) && (
-              <span className="spinner" aria-hidden />
-            )}
-            {deployLabel}
-          </button>
-        </form>
-
-        {deploy.status === "building" && (
-          <div className="note note-info" aria-live="polite">
-            <p>
-              Building on Netlify…{" "}
-              <span className="timer">{formatElapsed(deploy.elapsedS)}</span>
-            </p>
-            <small>
-              Usually 1–2 minutes. This page checks every {POLL_MS / 1000}s.
-            </small>
-          </div>
-        )}
-        {deploy.status === "live" && (
-          <div className="note note-ok" aria-live="polite">
-            <p>
-              <strong>
-                Deploy <code>{deploy.deployId.slice(-6)}</code> is live
-              </strong>{" "}
-              (took {formatElapsed(deploy.tookS)}).
-            </p>
-            <small>
-              This tab is still on the old deploy. Try step 2 now, then{" "}
-              <a href="/" target="_blank" rel="noreferrer">
-                open a new tab
-              </a>{" "}
-              to see the new banner.
-            </small>
-          </div>
-        )}
-        {deploy.status === "timeout" && (
-          <div className="note note-warn">
-            <p>
-              No new deploy went live within {GIVE_UP_MS / 60_000} minutes.
-            </p>
-            <small>
-              It may still be queued, or the build failed. Check the Netlify
-              deploy log.
-            </small>
-          </div>
-        )}
-        {deploy.status === "error" && (
-          <div className="note note-err" role="alert">
-            <p>{deploy.message}</p>
-          </div>
-        )}
-      </section>
-
-      <section className="card">
-        <div className="step-head">
-          <span className="step-num">2</span>
-          <h2>Use this (now old) tab</h2>
-        </div>
-        <p className="step-body">
-          Call the server function, or open the code-split route above. Don't
-          reload.
-        </p>
-        <div className="actions">
-          <button className="btn btn-secondary" onClick={call}>
-            Call server function
-          </button>
+            <button className="btn btn-secondary" onClick={() => call("POST")}>
+              Run
+            </button>
+          </TestRow>
+          <TestRow
+            method="GET"
+            name="Server function"
+            desc="Payload goes in the query string; same header."
+          >
+            <button className="btn btn-secondary" onClick={() => call("GET")}>
+              Run
+            </button>
+          </TestRow>
+          <TestRow
+            method="IMG"
+            name="Image asset"
+            desc="An SVG drawn at build time in this deploy's colour, pinned with ?dpl=."
+          >
+            <button className="btn btn-secondary" onClick={loadImage}>
+              Load
+            </button>
+          </TestRow>
         </div>
 
-        {results.length > 0 && (
+        {entries.length > 0 && (
           <ul className="log">
-            {results.map((r, i) =>
-              "error" in r ? (
-                <li key={i} className="err">
-                  <div className="log-line">{r.error}</div>
-                  <small>{r.at}</small>
-                </li>
-              ) : (
-                <li key={i} className={r.deployId === DEPLOY_ID ? "ok" : "skew"}>
-                  <div className="log-line">
-                    <span className="badge">
-                      {r.deployId === DEPLOY_ID ? "same deploy" : "skew"}
-                    </span>
-                    server <code>{r.deployId.slice(-6)}</code> (release{" "}
-                    {r.release}) · client <code>{DEPLOY_ID.slice(-6)}</code>
-                  </div>
-                  <small>
-                    X-Netlify-Deploy-ID: {r.receivedDeployHeader ?? "(none)"} ·{" "}
-                    {r.servedAt}
-                  </small>
-                </li>
-              ),
-            )}
+            {entries.map((e) => (
+              <LogEntry key={e.id} entry={e} onImage={setImageStatus} />
+            ))}
           </ul>
         )}
       </section>
@@ -245,5 +124,82 @@ function Home() {
   );
 }
 
-const formatElapsed = (s: number) =>
-  `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+function TestRow(props: {
+  method: string;
+  name: string;
+  desc: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="test">
+      <span className="method">{props.method}</span>
+      <div className="test-text">
+        <div className="test-name">{props.name}</div>
+        <div className="test-desc">{props.desc}</div>
+      </div>
+      {props.children}
+    </div>
+  );
+}
+
+function LogEntry({
+  entry: e,
+  onImage,
+}: {
+  entry: Entry;
+  onImage: (id: number, status: ImageStatus) => void;
+}) {
+  if (e.kind === "error") {
+    return (
+      <li className="err">
+        <div className="log-line">
+          <span className="method">{e.method}</span>
+          {e.message}
+        </div>
+        <small>{e.at}</small>
+      </li>
+    );
+  }
+
+  if (e.kind === "img") {
+    const failed = e.status === "failed";
+    return (
+      <li className={failed ? "err" : "ok"}>
+        <div className="log-line">
+          {!failed && <span className="badge">{e.status}</span>}
+          <span className="method">IMG</span>
+          {failed
+            ? "This deploy's image didn't load (old file gone?)"
+            : "Image built for this deploy"}
+        </div>
+        <img
+          className="log-img"
+          src={e.src}
+          alt="Deploy badge"
+          hidden={failed}
+          onLoad={() => onImage(e.id, "loaded")}
+          onError={() => onImage(e.id, "failed")}
+        />
+        <small>
+          {e.src} · {e.at}
+        </small>
+      </li>
+    );
+  }
+
+  const r = e.served;
+  const same = r.deployId === DEPLOY_ID;
+  return (
+    <li className={same ? "ok" : "skew"}>
+      <div className="log-line">
+        <span className="badge">{same ? "same deploy" : "skew"}</span>
+        <span className="method">{r.method}</span>
+        server <code>{deployLabel(r.deployId)}</code> (release {r.release}) ·
+        client <code>{deployLabel(DEPLOY_ID)}</code>
+      </div>
+      <small>
+        X-Netlify-Deploy-ID: {r.receivedDeployHeader ?? "(none)"} · {r.servedAt}
+      </small>
+    </li>
+  );
+}
