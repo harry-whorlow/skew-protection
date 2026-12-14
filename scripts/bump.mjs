@@ -13,13 +13,11 @@ const file = path.join(root, 'src/release.ts')
 const src = fs.readFileSync(file, 'utf8')
 const current = Number(/RELEASE = (\d+)/.exec(src)?.[1] ?? 0)
 const next = current + 1
-const hue = (next * 67) % 360
 
 fs.writeFileSync(
   file,
   `// Bumped by scripts/bump.mjs. Each bump changes the client and server bundles.
 export const RELEASE = ${next}
-export const RELEASE_COLOR = 'hsl(${hue} 70% 45%)'
 `,
 )
 

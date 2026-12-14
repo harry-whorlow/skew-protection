@@ -6,14 +6,17 @@ import {
   Scripts,
   createRootRoute,
 } from '@tanstack/react-router'
-import { RELEASE, RELEASE_COLOR } from '~/release'
+import { RELEASE } from '~/release'
+import { DEPLOY_COLOR, DEPLOY_ID, DEPLOY_LABEL } from '~/deploy'
 
 export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: `Skew demo – release ${RELEASE}` },
+      { title: `Skew demo – deploy ${DEPLOY_LABEL}` },
+      // Read by latestDeploy() to tell which deploy is currently live.
+      { name: 'deploy-id', content: DEPLOY_ID },
     ],
   }),
   component: RootComponent,
@@ -35,13 +38,15 @@ function RootComponent() {
       >
         <header
           style={{
-            background: RELEASE_COLOR,
+            background: DEPLOY_COLOR,
             color: 'white',
             padding: '12px 16px',
             borderRadius: 8,
           }}
         >
-          <strong>This tab is running client release {RELEASE}</strong>
+          <strong>
+            This tab is running deploy {DEPLOY_LABEL} (release {RELEASE})
+          </strong>
           <div style={{ fontSize: 13, opacity: 0.9 }}>
             deploy {__BUILD__.deployId} · commit {__BUILD__.commit} · built{' '}
             {__BUILD__.builtAt}
