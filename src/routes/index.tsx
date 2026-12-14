@@ -194,7 +194,7 @@ function LogEntry({
       <div className="log-line">
         <span className="badge">{same ? "same deploy" : "skew"}</span>
         <span className="method">{r.method}</span>
-        server <code>{deployLabel(r.deployId)}</code> (release {r.release}) ·
+        server <code>{deployLabel(r.deployId)}</code> ·
         client <code>{deployLabel(DEPLOY_ID)}</code>
       </div>
       <small>

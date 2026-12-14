@@ -182,16 +182,6 @@ a {
   font-size: 1em;
 }
 
-.chip {
-  display: inline-block;
-  padding: 2px 10px;
-  border: 1px solid rgb(255 255 255 / 0.45);
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.5;
-}
-
 /* Label / value pairs in two aligned columns. */
 .banner-meta {
   display: grid;

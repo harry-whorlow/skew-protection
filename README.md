@@ -48,8 +48,9 @@ npm run pack-local -- --skip-build       # packages already built
    release**. This calls the build hook, and Netlify rebuilds the same commit
    as deploy B, with a new deploy ID, new chunk hashes and a new banner
    colour.
-   - Or run `npm run bump`. It changes `src/release.ts`, commits and pushes,
-     and Netlify deploys release N+1.
+   - Or run `npm run bump`. It changes `src/release.ts` (a counter that is
+     not shown anywhere, only there to change the code), commits and pushes,
+     and Netlify deploys the new commit.
    - Or use "Trigger deploy" in the Netlify UI. `DEPLOY_ID` is baked into
      the bundles, so every deploy gets new chunk hashes, even a rebuild of
      the same commit.

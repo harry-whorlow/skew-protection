@@ -1,12 +1,10 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeader } from '@tanstack/react-start/server'
-import { RELEASE } from './release'
 
 // Which deploy actually handled the request. With skew protection an old tab
 // keeps reaching the old deploy's function, so the deploy ID stays the same.
 const servedBy = (method: 'GET' | 'POST') => ({
   method,
-  release: RELEASE,
   deployId: __BUILD__.deployId,
   commit: __BUILD__.commit,
   receivedDeployHeader: getRequestHeader('x-netlify-deploy-id') ?? null,

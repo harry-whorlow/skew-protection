@@ -56,7 +56,7 @@ const escape = (s: string) =>
 // eyebrow, bold title, monospace meta line.
 function drawBadge(build: Build, release: number, eyebrow: string) {
   const color = deployColor(build.deployId, release)
-  const meta = `release ${release} · commit ${build.commit} · built ${build.builtAt ?? 'dev'}`
+  const meta = `commit ${build.commit} · built ${build.builtAt ?? 'dev'}`
   return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="120" viewBox="0 0 480 120" role="img" aria-label="Deploy ${escape(deployLabel(build.deployId))}">
   <defs>
     <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">

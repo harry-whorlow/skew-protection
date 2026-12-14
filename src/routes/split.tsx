@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { RELEASE } from '~/release'
 import { DEPLOY_ID } from '~/deploy'
 import { deployLabel } from '~/deploy-color'
 import { whoServedMeGet } from '~/serverFns'
@@ -35,8 +34,8 @@ function Split() {
           <h2 className="card-title">Route chunk</h2>
           <div className="note note-ok note-flush">
             <p>
-              <strong>This chunk loaded.</strong> It was built for release{' '}
-              {RELEASE}, deploy <code>{DEPLOY_ID}</code>.
+              <strong>This chunk loaded.</strong> It was built for deploy{' '}
+              <code>{DEPLOY_ID}</code>.
             </p>
             <small>
               In an old tab after a new deploy, seeing this means the old chunk
@@ -56,8 +55,8 @@ function Split() {
               <div className="log-line">
                 <span className="badge">{same ? 'same deploy' : 'skew'}</span>
                 <span className="method">{served.method}</span>
-                server <code>{deployLabel(served.deployId)}</code> (release{' '}
-                {served.release}) · client <code>{deployLabel(DEPLOY_ID)}</code>
+                server <code>{deployLabel(served.deployId)}</code> · client{' '}
+                <code>{deployLabel(DEPLOY_ID)}</code>
               </div>
               <small>
                 X-Netlify-Deploy-ID: {served.receivedDeployHeader ?? '(none)'} ·{' '}

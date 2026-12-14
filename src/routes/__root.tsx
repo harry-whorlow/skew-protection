@@ -7,7 +7,6 @@ import {
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router";
-import { RELEASE } from "~/release";
 import { DEPLOY_COLOR, DEPLOY_ID, DEPLOY_LABEL } from "~/deploy";
 import { DeployControl } from "~/components/DeployControl";
 import {
@@ -64,7 +63,6 @@ function RootComponent() {
                 <div className="banner-eyebrow">This tab is running</div>
                 <div className="banner-title">
                   Deploy <span className="mono">{DEPLOY_LABEL}</span>
-                  <span className="chip">release {RELEASE}</span>
                 </div>
                 <dl className="banner-meta">
                   <dt>Live</dt>
