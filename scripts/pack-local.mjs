@@ -7,6 +7,7 @@
 // code changes.
 //
 // Usage: npm run pack-local [-- --router-dir /path/to/router] [-- --skip-build]
+//                           [-- --vite-tgz /path/to/vite.tgz]
 
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -117,10 +118,28 @@ for (const name of [...closure].sort()) {
 }
 fs.rmSync(tmp, { recursive: true, force: true })
 
+// Optional prebuilt Vite tarball (e.g. an unreleased Vite PR the router branch
+// depends on). The app builds with its own Vite, so it must use the same one.
+const viteTgz = argValue('--vite-tgz') ?? process.env.VITE_TGZ
+if (viteTgz) {
+  const src = path.resolve(viteTgz)
+  const hash = createHash('sha256')
+    .update(fs.readFileSync(src))
+    .digest('hex')
+    .slice(0, 8)
+  const file = `vite-${hash}.tgz`
+  fs.copyFileSync(src, path.join(vendorDir, file))
+  specs.vite = `file:vendor/${file}`
+  console.log(`  vite -> vendor/${file} (from ${src})`)
+}
+
 const pkgPath = path.join(root, 'package.json')
 const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'))
 for (const name of ENTRY) {
   pkg.dependencies[name] = specs[name]
+}
+if (specs.vite) {
+  pkg.devDependencies.vite = specs.vite
 }
 // npm requires an override for a direct dependency to match its spec exactly.
 pkg.overrides = { ...specs }
