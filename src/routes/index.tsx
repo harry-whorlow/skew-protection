@@ -105,18 +105,33 @@ function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [building]);
 
+  const deployLabel =
+    deploy.status === "pending"
+      ? "Starting…"
+      : building
+        ? "Building…"
+        : "Deploy new release";
+
   return (
     <main>
-      <h1>Something demo</h1>
+      <h1>Skew protection demo</h1>
+      <p className="lede">
+        Start a new deploy, then keep using this tab. With skew protection it
+        keeps talking to the deploy it was loaded from.
+      </p>
 
-      <section style={stepStyle}>
-        <strong>1. Start a new deploy</strong>
-        <p style={{ margin: "6px 0 10px" }}>
+      <section className="card">
+        <div className="step-head">
+          <span className="step-num">1</span>
+          <h2>Start a new deploy</h2>
+        </div>
+        <p className="step-body">
           Rebuilds the site with a new deploy ID, so every chunk gets a new
           hash. Keep this tab open while it builds. Needs the demo password.
         </p>
-        <form onSubmit={startDeploy} style={{ display: "flex", gap: 8 }}>
+        <form className="actions" onSubmit={startDeploy}>
           <input
+            className="input"
             type="password"
             placeholder="Deploy password"
             aria-label="Deploy password"
@@ -125,116 +140,110 @@ function Home() {
             onChange={(e) => setPassword(e.target.value)}
             disabled={deploy.status === "pending" || building}
             required
-            style={{ fontSize: 16, padding: "8px 10px" }}
           />
           <button
+            className="btn"
             type="submit"
             disabled={deploy.status === "pending" || building || !password}
-            style={buttonStyle}
           >
-            {deploy.status === "pending"
-              ? "Starting…"
-              : building
-                ? "Building…"
-                : "Deploy new release"}
+            {(deploy.status === "pending" || building) && (
+              <span className="spinner" aria-hidden />
+            )}
+            {deployLabel}
           </button>
         </form>
+
         {deploy.status === "building" && (
-          <p style={noteStyle("#eef4ff")}>
-            ⏳ Building on Netlify… {formatElapsed(deploy.elapsedS)}
-            <br />
+          <div className="note note-info" aria-live="polite">
+            <p>
+              Building on Netlify…{" "}
+              <span className="timer">{formatElapsed(deploy.elapsedS)}</span>
+            </p>
             <small>
-              Usually 1–2 minutes. This page checks every{" "}
-              {POLL_MS / 1000}s.
+              Usually 1–2 minutes. This page checks every {POLL_MS / 1000}s.
             </small>
-          </p>
+          </div>
         )}
         {deploy.status === "live" && (
-          <p style={noteStyle("#dfd")}>
-            ✅ New deploy <code>{deploy.deployId.slice(-6)}</code> is live
-            (took {formatElapsed(deploy.tookS)}). This tab is still on the old
-            deploy. Try step 2 now, then{" "}
-            <a href="/" target="_blank" rel="noreferrer">
-              open a new tab
-            </a>{" "}
-            to see the new banner.
-          </p>
+          <div className="note note-ok" aria-live="polite">
+            <p>
+              <strong>
+                Deploy <code>{deploy.deployId.slice(-6)}</code> is live
+              </strong>{" "}
+              (took {formatElapsed(deploy.tookS)}).
+            </p>
+            <small>
+              This tab is still on the old deploy. Try step 2 now, then{" "}
+              <a href="/" target="_blank" rel="noreferrer">
+                open a new tab
+              </a>{" "}
+              to see the new banner.
+            </small>
+          </div>
         )}
         {deploy.status === "timeout" && (
-          <p style={noteStyle("#fed")}>
-            ⚠️ No new deploy went live within {GIVE_UP_MS / 60_000} minutes. It
-            may still be queued, or the build failed. Check the Netlify deploy
-            log.
-          </p>
+          <div className="note note-warn">
+            <p>
+              No new deploy went live within {GIVE_UP_MS / 60_000} minutes.
+            </p>
+            <small>
+              It may still be queued, or the build failed. Check the Netlify
+              deploy log.
+            </small>
+          </div>
         )}
         {deploy.status === "error" && (
-          <p style={{ margin: "10px 0 0", color: "#b00" }}>
-            ❌ {deploy.message}
-          </p>
+          <div className="note note-err" role="alert">
+            <p>{deploy.message}</p>
+          </div>
         )}
       </section>
 
-      <section style={stepStyle}>
-        <strong>2. Use this (now old) tab</strong>
-        <p style={{ margin: "6px 0 10px" }}>
-          Call the server function, or open the code-split route above.
+      <section className="card">
+        <div className="step-head">
+          <span className="step-num">2</span>
+          <h2>Use this (now old) tab</h2>
+        </div>
+        <p className="step-body">
+          Call the server function, or open the code-split route above. Don't
+          reload.
         </p>
-        <button onClick={call} style={buttonStyle}>
-          Call server function
-        </button>
-      </section>
+        <div className="actions">
+          <button className="btn btn-secondary" onClick={call}>
+            Call server function
+          </button>
+        </div>
 
-      <ul style={{ listStyle: "none", padding: 0 }}>
-        {results.map((r, i) =>
-          "error" in r ? (
-            <li key={i} style={rowStyle("#fdd")}>
-              ❌ {r.at}: {r.error}
-            </li>
-          ) : (
-            <li
-              key={i}
-              style={rowStyle(r.deployId === DEPLOY_ID ? "#dfd" : "#fed")}
-            >
-              {r.deployId === DEPLOY_ID ? "✅ same deploy" : "⚠️ SKEW"} —
-              server deploy {r.deployId} (release {r.release}), client deploy{" "}
-              {DEPLOY_ID}
-              <br />
-              <small>
-                X-Netlify-Deploy-ID received:{" "}
-                {r.receivedDeployHeader ?? "(none)"} · {r.servedAt}
-              </small>
-            </li>
-          ),
+        {results.length > 0 && (
+          <ul className="log">
+            {results.map((r, i) =>
+              "error" in r ? (
+                <li key={i} className="err">
+                  <div className="log-line">{r.error}</div>
+                  <small>{r.at}</small>
+                </li>
+              ) : (
+                <li key={i} className={r.deployId === DEPLOY_ID ? "ok" : "skew"}>
+                  <div className="log-line">
+                    <span className="badge">
+                      {r.deployId === DEPLOY_ID ? "same deploy" : "skew"}
+                    </span>
+                    server <code>{r.deployId.slice(-6)}</code> (release{" "}
+                    {r.release}) · client <code>{DEPLOY_ID.slice(-6)}</code>
+                  </div>
+                  <small>
+                    X-Netlify-Deploy-ID: {r.receivedDeployHeader ?? "(none)"} ·{" "}
+                    {r.servedAt}
+                  </small>
+                </li>
+              ),
+            )}
+          </ul>
         )}
-      </ul>
+      </section>
     </main>
   );
 }
 
-const stepStyle = {
-  border: "1px solid #ddd",
-  borderRadius: 8,
-  padding: 14,
-  marginBottom: 14,
-};
-
-const buttonStyle = { fontSize: 16, padding: "8px 14px" };
-
-const noteStyle = (background: string) => ({
-  background,
-  margin: "10px 0 0",
-  padding: 10,
-  borderRadius: 6,
-});
-
 const formatElapsed = (s: number) =>
   `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-
-const rowStyle = (background: string) => ({
-  background,
-  padding: 10,
-  borderRadius: 6,
-  marginBottom: 8,
-  fontFamily: "ui-monospace, monospace",
-  fontSize: 13,
-});

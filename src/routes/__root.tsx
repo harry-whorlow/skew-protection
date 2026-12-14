@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import type { CSSProperties } from 'react'
 import {
   HeadContent,
   Link,
@@ -8,6 +9,7 @@ import {
 } from '@tanstack/react-router'
 import { RELEASE } from '~/release'
 import { DEPLOY_COLOR, DEPLOY_ID, DEPLOY_LABEL } from '~/deploy'
+import appCss from '~/styles.css?url'
 
 export const Route = createRootRoute({
   head: () => ({
@@ -18,45 +20,51 @@ export const Route = createRootRoute({
       // Read by latestDeploy() to tell which deploy is currently live.
       { name: 'deploy-id', content: DEPLOY_ID },
     ],
+    links: [{ rel: 'stylesheet', href: appCss }],
   }),
   component: RootComponent,
 })
 
 function RootComponent() {
   return (
-    <html>
+    <html lang="en">
       <head>
         <HeadContent />
       </head>
-      <body
-        style={{
-          fontFamily: 'system-ui, sans-serif',
-          margin: 0,
-          padding: 24,
-          maxWidth: 760,
-        }}
-      >
-        <header
-          style={{
-            background: DEPLOY_COLOR,
-            color: 'white',
-            padding: '12px 16px',
-            borderRadius: 8,
-          }}
-        >
-          <strong>
-            This tab is running deploy {DEPLOY_LABEL} (release {RELEASE})
-          </strong>
-          <div style={{ fontSize: 13, opacity: 0.9 }}>
-            deploy {__BUILD__.deployId} · commit {__BUILD__.commit} · built{' '}
-            {__BUILD__.builtAt}
-          </div>
-        </header>
-        <nav style={{ display: 'flex', gap: 16, margin: '16px 0' }}>
-          <Link to="/">Home</Link>
-          <Link to="/split">Code-split route</Link>
-        </nav>
-        <Outlet />
+      <body style={{ '--deploy': DEPLOY_COLOR } as CSSProperties}>
+        <div className="page">
+          <header className="banner">
+            <div className="banner-eyebrow">This tab is running</div>
+            <div className="banner-title">
+              Deploy <span className="mono">{DEPLOY_LABEL}</span>
+              <span className="chip">release {RELEASE}</span>
+            </div>
+            <div className="banner-meta">
+              <div>
+                <span>deploy</span> {__BUILD__.deployId}
+              </div>
+              <div>
+                <span>commit</span> {__BUILD__.commit}
+              </div>
+              <div>
+                <span>built</span> {__BUILD__.builtAt}
+              </div>
+            </div>
+          </header>
+          <nav className="nav">
+            <Link
+              to="/"
+              activeOptions={{ exact: true }}
+              activeProps={{ className: 'active' }}
+            >
+              Home
+            </Link>
+            <Link to="/split" activeProps={{ className: 'active' }}>
+              Code-split route
+            </Link>
+          </nav>
+          <Outlet />
+        </div>
         <Scripts />
       </body>
     </html>
